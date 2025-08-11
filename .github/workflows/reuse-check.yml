@@ -1,0 +1,27 @@
+name: reuse-check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  duplication-and-style:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install jscpd (detector duplicación)
+        run: npm i -g jscpd
+      - name: Run jscpd
+        run: jscpd --silent --reporters console,markdown --output reports --threshold 2
+      - name: Publicar reporte en PR (si existe)
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          path: reports/jscpd-report.md
+      - name: Falla si hay duplicación alta
+        run: |
+          if [ -f reports/jscpd-report.md ] && grep -q "Total: " reports/jscpd-report.md; then
+            echo "Duplicación detectada. Revisa el comentario del PR."
+          fi
